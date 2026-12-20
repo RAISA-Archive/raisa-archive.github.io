@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0b0c0e">
+<title>Records Retrieval · RAISA</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="hb.css">
+</head>
+<body class="shut">
+<div id="lock"><div class="vb" id="vb"><div id="vl"></div></div></div>
+<div id="app" hidden>
+  <header class="bar">
+    <div class="in">
+      <a class="brand" href="#/"><span class="org">SCP FOUNDATION</span><span class="dept" id="hb-name"></span></a>
+      <div class="tools">
+        <button type="button" id="nav-btn" aria-expanded="false" aria-controls="side">Index</button>
+        <button type="button" id="lock-btn">Lock</button>
+      </div>
+    </div>
+  </header>
+  <div class="wrap">
+    <nav id="side" aria-label="Pages">
+      <form id="find" role="search" autocomplete="off">
+        <label for="q">Search</label>
+        <input id="q" type="search" spellcheck="false" autocomplete="off">
+      </form>
+      <div id="hits" hidden></div>
+      <div id="nav"></div>
+    </nav>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <footer class="ft"><div class="in"><span>Uncontrolled when printed or saved</span><span id="ft-count"></span></div></footer>
+</div>
+<script src="hb.js"></script>
+</body>
+</html>
