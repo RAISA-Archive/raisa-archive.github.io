@@ -1,0 +1,86 @@
+name: Pages
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: handbook/package-lock.json
+
+      - name: Check the handbook key is set
+        env:
+          HB_KEY: ${{ secrets.HANDBOOK_KEY }}
+        run: |
+          if [ -z "$HB_KEY" ]; then
+            echo "::error::The HANDBOOK_KEY secret is empty or not available to this run. Set it under Settings > Secrets and variables > Actions. Pull requests from forks do not receive secrets."
+            exit 1
+          fi
+
+      - name: Install handbook tools
+        working-directory: handbook
+        run: npm ci --ignore-scripts
+
+      - name: Check nothing is committed unsealed
+        working-directory: handbook
+        env:
+          HB_KEY: ${{ secrets.HANDBOOK_KEY }}
+        run: npm run check
+
+      - name: Build handbook
+        working-directory: handbook
+        env:
+          HB_KEY: ${{ secrets.HANDBOOK_KEY }}
+        run: npm run build
+
+      - name: Assemble site
+        run: |
+          cmp index.html 404.html
+          cp index.html 404.html robots.txt _site/
+          test -f _site/handbook/index.html
+          test -f _site/handbook/data.enc
+          test -f _site/handbook/q.enc
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to Pages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
