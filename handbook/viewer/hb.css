@@ -33,10 +33,10 @@ button,input{font:inherit;color:inherit;border-radius:0}
 #app{min-height:100vh;display:flex;flex-direction:column}
 .bar{background:var(--black);color:#fff;border-bottom:3px solid var(--red)}
 .bar .in,.ft .in,.wrap{width:100%;max-width:1180px;margin:0 auto;padding-left:24px;padding-right:24px}
-.bar .in{display:flex;align-items:center;justify-content:space-between;gap:20px;height:68px}
+.bar .in{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:68px;padding-top:10px;padding-bottom:10px}
 .brand{min-width:0;color:#fff;text-decoration:none}
 .org{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.3em;color:#a9aeb5}
-.dept{display:block;margin-top:5px;font-size:16.5px;font-weight:600;line-height:1.2}
+.dept{display:block;margin-top:5px;font-size:16.5px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
 .tools{display:flex;gap:8px;flex:none}
 .tools button{padding:6px 12px 5px;border:1px solid var(--steel);background:none;font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#e6e8ea;cursor:pointer}
 .tools button:hover{border-color:#8b9199}
@@ -49,6 +49,10 @@ button,input{font:inherit;color:inherit;border-radius:0}
 #find input{width:100%;padding:7px 9px;border:2px solid var(--ink);background:#fff;font-family:var(--mono);font-size:14px;color:var(--ink);outline:none;-webkit-appearance:none;appearance:none}
 #find input:focus{box-shadow:inset 0 0 0 2px var(--ink)}
 #nav .sec{margin:22px 0 0;padding:7px 0 6px;border-top:2px solid var(--ink);font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--ink2)}
+#nav .part{margin:22px 0 0;padding:6px 10px 5px;background:var(--black);font-family:var(--mono);font-size:11.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:#fff}
+#nav .part+.sec{margin-top:0;border-top:0}
+#nav .part~h3.sec{margin-top:14px}
+#nav .part+h3.sec{margin-top:0}
 #nav ul{margin:0;padding:0;list-style:none}
 #nav li{border-top:1px solid var(--rule)}
 #nav a{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 8px 6px 10px;border-left:3px solid transparent;font-size:14px;line-height:1.35;text-decoration:none}
@@ -209,7 +213,7 @@ details[open]>summary .when-open{display:inline}
 }
 @media (max-width:640px){
   .bar .in,.ft .in,.wrap{padding-left:12px;padding-right:12px}
-  .bar .in{height:60px;gap:10px}
+  .bar .in{min-height:60px;padding-top:9px;padding-bottom:9px;gap:10px}
   .org{font-size:9.5px;letter-spacing:.24em}
   .dept{margin-top:3px;font-size:14px}
   .tools button{padding:6px 9px 5px;letter-spacing:.1em}

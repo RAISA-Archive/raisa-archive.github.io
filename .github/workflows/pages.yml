@@ -60,9 +60,10 @@ jobs:
         run: |
           cmp index.html 404.html
           cp index.html 404.html robots.txt _site/
-          test -f _site/handbook/index.html
-          test -f _site/handbook/data.enc
-          test -f _site/handbook/q.enc
+          test -f _site/directory/index.html
+          test -f _site/directory/data.enc
+          test -f _site/directory/q.enc
+          test ! -e _site/handbook
 
       - name: Upload site
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5

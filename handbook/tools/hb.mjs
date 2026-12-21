@@ -19,6 +19,9 @@ const KEYCHECK = path.join(HB, "keycheck.enc");
 const SETTINGS = path.join(HB, "settings.yml.enc");
 const MARK = path.join(DRAFT, ".open");
 
+/* The folder the built pages are served from. */
+const SERVED = "directory";
+
 const SALT = "RAISA/R65/HB/1";
 const QSALT = "RAISA/R65/HB/Q1";
 const ITER = 150000;
@@ -203,7 +206,7 @@ function parsePage(slug, text) {
   const where = slug + ".md";
   const m = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
   if (!m) stop(`${where}: no front matter. The file must start with a --- block.`);
-  const f = fields(m[1], ["title", "section", "order", "clearance", "rev", "author", "summary"], where);
+  const f = fields(m[1], ["title", "part", "section", "order", "clearance", "rev", "author", "summary"], where);
   if (!f.title) stop(`${where}: title is required.`);
   if (!/^[1-5]$/.test(f.clearance || "")) stop(`${where}: clearance must be a number from 1 to 5.`);
   if (!f.rev) stop(`${where}: rev is required (a date like 2026-01-31, or a number).`);
@@ -211,7 +214,7 @@ function parsePage(slug, text) {
   if (/^\d{4}-/.test(f.rev) && Number.isNaN(Date.parse(f.rev))) stop(`${where}: rev is not a real date.`);
   if (f.order !== undefined && f.order !== "" && !/^-?\d+(\.\d+)?$/.test(f.order)) stop(`${where}: order must be a number.`);
   return {
-    slug, title: f.title, section: f.section || "General",
+    slug, title: f.title, part: f.part || "", section: f.section || "General",
     order: f.order ? Number(f.order) : 100, clearance: Number(f.clearance), rev: f.rev,
     author: f.author || "", summary: f.summary || "",
     body: text.slice(m[0].length)
@@ -447,7 +450,7 @@ function engine(settings) {
   md.renderer.rules.link_open = (tokens, i, o, env, self) => {
     const href = tokens[i].attrGet("href") || "";
     if (/^(https?:|mailto:)/i.test(href)) { tokens[i].attrSet("target", "_blank"); tokens[i].attrSet("rel", "noopener noreferrer"); }
-    else if (!/^[#/]/.test(href)) env.errors.push(`${env.slug}.md: link "${href}" is not valid here. Use [[slug]] for a handbook page, or a full https:// address.`);
+    else if (!/^[#/]/.test(href)) env.errors.push(`${env.slug}.md: link "${href}" is not valid here. Use [[slug]] for another page, or a full https:// address.`);
     return self.renderToken(tokens, i, o);
   };
   return md;
@@ -469,11 +472,15 @@ function compile(src) {
   const md = engine(set), errors = [], used = new Set(), list = [];
   for (const p of pages.values()) {
     const html = md.render(p.body, { slug: p.slug, pages, assets: src.assets, errors, used });
-    list.push({ slug: p.slug, title: p.title, section: p.section, order: p.order, clearance: p.clearance, rev: p.rev, author: p.author, summary: p.summary, html, text: textOf(html) });
+    list.push({ slug: p.slug, title: p.title, part: p.part, section: p.section, order: p.order, clearance: p.clearance, rev: p.rev, author: p.author, summary: p.summary, html, text: textOf(html) });
   }
-  const first = new Map();
-  for (const p of list) first.set(p.section, Math.min(p.order, first.has(p.section) ? first.get(p.section) : Infinity));
-  list.sort((a, b) => first.get(a.section) - first.get(b.section) || a.section.localeCompare(b.section) || a.order - b.order || a.title.localeCompare(b.title));
+  /* Parts by their lowest page, then sections by their lowest page, then pages. */
+  const first = new Map(), low = (k, n) => first.set(k, Math.min(n, first.has(k) ? first.get(k) : Infinity));
+  const pk = p => "p:" + p.part, sk = p => "s:" + p.part + "\n" + p.section;
+  for (const p of list) { low(pk(p), p.order); low(sk(p), p.order); }
+  list.sort((a, b) => first.get(pk(a)) - first.get(pk(b)) || a.part.localeCompare(b.part)
+    || first.get(sk(a)) - first.get(sk(b)) || a.section.localeCompare(b.section)
+    || a.order - b.order || a.title.localeCompare(b.title));
   const assets = {};
   for (const name of [...used].sort()) assets[name] = `data:${MIME[name.split(".").pop().toLowerCase()]};base64,${src.assets.get(name).toString("base64")}`;
   const unused = [...src.assets.keys()].filter(n => !used.has(n));
@@ -536,7 +543,7 @@ function cmdNew(args) {
   const dst = path.join(DRAFT, slug + ".md");
   if (fs.existsSync(dst) || fs.existsSync(path.join(PAGES, slug + ".md.enc"))) stop(`${slug} already exists.`);
   const name = title || slug.split("/").pop().replace(/-/g, " ").replace(/^./, c => c.toUpperCase());
-  put(dst, `---\ntitle: ${name}\nsection: General\norder: 100\nclearance: 2\nrev: ${new Date().toISOString().slice(0, 10)}\nauthor:\nsummary:\n---\n\n`);
+  put(dst, `---\ntitle: ${name}\npart: Handbook\nsection: General\norder: 100\nclearance: 2\nrev: ${new Date().toISOString().slice(0, 10)}\nauthor:\nsummary:\n---\n\n`);
   if (!fs.existsSync(MARK)) put(MARK, "");
   say(`Created ${rel(dst)}`);
 }
@@ -566,14 +573,14 @@ function flag(args, name) {
 
 async function cmdBuild(args) {
   const key = await getKey();
-  const out = path.resolve(flag(args, "--out") || path.join(REPO, "_site", "handbook"));
+  const out = path.resolve(flag(args, "--out") || path.join(REPO, "_site", SERVED));
   report(output(key, args.includes("--draft") ? loadDraft() : loadSealed(key), out), out);
 }
 
 async function cmdPreview(args) {
   const key = await getKey();
   const port = Number(flag(args, "--port") || 8765);
-  const site = path.join(REPO, "_site"), out = path.join(site, "handbook");
+  const site = path.join(REPO, "_site"), out = path.join(site, SERVED);
   const fromDraft = fs.existsSync(MARK) && !args.includes("--sealed");
   const stamp = () => fromDraft ? walk(DRAFT).map(f => f + fs.statSync(path.join(DRAFT, f)).mtimeMs).join("|") : "";
   let last = null;
@@ -593,7 +600,7 @@ async function cmdPreview(args) {
   http.createServer((req, res) => {
     let p;
     try { p = decodeURIComponent(new URL(req.url, "http://x").pathname); } catch (e) { p = "/"; }
-    if (p === "/handbook/data.enc") build();
+    if (p === `/${SERVED}/data.enc`) build();
     let file = path.join(site, path.normalize(p));
     if (!(file === site || file.startsWith(site + path.sep))) file = site;
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
@@ -606,7 +613,7 @@ async function cmdPreview(args) {
     res.writeHead(code, { "Content-Type": types[path.extname(file).slice(1)] || "application/octet-stream", "Cache-Control": "no-store" });
     fs.createReadStream(file).pipe(res);
   }).listen(port, () => {
-    say(`Serving the site on http://localhost:${port}/ and the handbook on http://localhost:${port}/handbook/`);
+    say(`Serving the site on http://localhost:${port}/ and the directory on http://localhost:${port}/${SERVED}/`);
     say(fromDraft ? "Showing draft/. Reload the browser after each edit." : "Showing the sealed pages.");
   });
 }
