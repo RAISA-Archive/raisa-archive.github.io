@@ -117,15 +117,16 @@ async function ask() {
 }
 $("#lock").addEventListener("click", () => { const i = $("#ai"); if (i && !i.readOnly) i.focus({ preventScroll: true }); });
 
-/* ---------- the handbook ---------- */
+/* ---------- the pages ---------- */
 
 let book = null, by = new Map(), started = false;
 
+const partOf = p => p.part || "";
 function sections() {
   const out = [];
   for (const p of book.pages) {
     let s = out[out.length - 1];
-    if (!s || s.name !== p.section) out.push(s = { name: p.section, pages: [] });
+    if (!s || s.name !== p.section || s.part !== partOf(p)) out.push(s = { part: partOf(p), name: p.section, pages: [] });
     s.pages.push(p);
   }
   return out;
@@ -134,8 +135,10 @@ function sections() {
 function buildNav() {
   const nav = $("#nav");
   nav.textContent = "";
+  let part = "";
   for (const s of sections()) {
-    nav.append(el("h2", "sec", s.name));
+    if (s.part !== part) { part = s.part; if (part) nav.append(el("h2", "part", part)); }
+    nav.append(el(s.part ? "h3" : "h2", "sec", s.name));
     const ul = el("ul");
     for (const p of s.pages) {
       const li = el("li"), a = el("a");
@@ -165,7 +168,7 @@ function search() {
   nav.hidden = !!terms.length;
   if (!terms.length) return;
   const found = book.pages.filter(p => {
-    const hay = (p.title + " " + p.section + " " + p.text).toLowerCase();
+    const hay = (p.title + " " + partOf(p) + " " + p.section + " " + p.text).toLowerCase();
     return terms.every(t => hay.includes(t));
   });
   hits.append(el("p", "count", found.length ? `${found.length} of ${book.pages.length} pages` : "No match."));
@@ -222,7 +225,7 @@ function show(p, anchor, move) {
   const art = el("article", "slip");
 
   const head = el("header", "ph");
-  head.append(el("p", "crumbs", p.section));
+  head.append(el("p", "crumbs", (p.part ? p.part + " / " : "") + p.section));
   head.append(el("h1", "", p.title));
   if (p.summary) head.append(el("p", "lede", p.summary));
   const bar = el("p", "clrbar"), pips = el("span", "pips");

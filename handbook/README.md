@@ -1,8 +1,9 @@
-# Handbook
+# Directory
 
-A small wiki served at `/handbook/`. Pages are written in Markdown and are
+A small wiki served at `/directory/`. Pages are written in Markdown and are
 committed sealed (AES-256-GCM, key from PBKDF2-SHA256). The plain text never
-goes into this repository.
+goes into this repository. This folder keeps its old name, `handbook/`; only
+the served address changed.
 
 You need Node 22 or later and the handbook key. The key is the full
 passphrase, written as `CODE / ANSWER`: the two parts with a `/` between
@@ -20,7 +21,7 @@ environment variable, or ask for it when run in a terminal.
 
     npm run open                      # unseal pages and images into draft/
     npm run new -- my-page "My page"  # start a page: draft/my-page.md
-    npm run preview                   # http://localhost:8765/handbook/
+    npm run preview                   # http://localhost:8765/directory/
     npm run seal                      # seal draft/ back into pages/ and assets/
     npm run check                     # the same checks the build runs
 
@@ -33,6 +34,15 @@ Edit the files in `draft/`. Reload the browser to see a change. Images go in
 of anything deleted from `draft/`. Commit what it changed under `pages/` and
 `assets/`. `draft/` is ignored by git; `check` fails if a draft, a plain
 `.md` or an unsealed image is ever staged.
+
+## Parts and sections
+
+The left-hand list has two levels. A page's `part:` line puts it under a
+top-level heading, and `section:` groups it inside that part. The existing
+pages carry `part: Handbook`. To start another part of the directory, give
+its pages a different `part:`; nothing else needs setting up. Parts are
+ordered by their lowest `order:` number, then sections the same way. A page
+with no `part:` sits at the top level under its section alone.
 
 `npm run open` will not overwrite a draft you have edited. Add `-- --force`
 to take the sealed version instead.
@@ -66,4 +76,4 @@ into commit messages, pull requests or issues.
     assets/    sealed images (*.enc)
     draft/     your working copy, never committed
     tools/     hb.mjs, the command line tool
-    viewer/    the page shell copied to /handbook/
+    viewer/    the page shell copied to /directory/
